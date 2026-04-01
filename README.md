@@ -24,8 +24,11 @@ SQLスキーマと自動テストを通して、各パターンの違いを確�
 ├── docker-compose.yml
 ├── sql/
 │   ├── pattern1.sql
+│   ├── pattern1_seed.sql
 │   ├── pattern2.sql
-│   └── pattern3.sql
+│   ├── pattern2_seed.sql
+│   ├── pattern3.sql
+│   └── pattern3_seed.sql
 ├── internal/
 │   ├── pattern1/
 │   │   ├── repository.go
@@ -52,10 +55,28 @@ SQLスキーマと自動テストを通して、各パターンの違いを確�
 docker compose up -d
 ```
 
+初回起動時は `sql/` 配下のDDLとシードSQLが自動で流れるため、起動直後からサンプルデータを確認できます。
+
 2. テストを実行します。
 
 ```bash
 go test ./...
+```
+
+3. 必要であれば手動でスキーマやシードを流し直します。
+
+```bash
+mysql -h 127.0.0.1 -P 13306 -uapp -papp app_test < sql/pattern1.sql
+mysql -h 127.0.0.1 -P 13306 -uapp -papp app_test < sql/pattern1_seed.sql
+```
+
+パターン2とパターン3も同様に、対応する `patternN.sql` と `patternN_seed.sql` を順に流してください。
+
+初期化SQLはMySQLコンテナのデータディレクトリが空のときだけ実行されます。データを消して最初から入れ直したい場合は、次を実行してください。
+
+```bash
+docker compose down -v
+docker compose up -d
 ```
 
 ## 接続情報
@@ -120,6 +141,16 @@ TEST_DSN="app:app@tcp(127.0.0.1:13306)/app_test?parseTime=true&multiStatements=t
 - SQL: `sql/pattern3.sql`
 - テスト: `internal/pattern3/constraint_test.go`
 
+## サンプルデータ
+
+各パターンに対応するシードSQLを用意しています。
+
+- `sql/pattern1_seed.sql`: アプリケーション側チェック方式の確認用データ
+- `sql/pattern2_seed.sql`: `root_id` と `CHECK` 制約の形を満たすデータ
+- `sql/pattern3_seed.sql`: `depth` と trigger の整合性を満たすデータ
+
+どのシードも、ルートが3件あり、それぞれに子が2件ずつある構成です。孫は含めていません。
+
 ## コードと資料の読み方
 
 まず全体像をつかみたい場合は、次の順で読むと分かりやすいです。
@@ -132,6 +163,7 @@ TEST_DSN="app:app@tcp(127.0.0.1:13306)/app_test?parseTime=true&multiStatements=t
 ## 関連ファイル
 
 - `sql/`: 各パターンのDDLと制約定義
+- `sql/*_seed.sql`: 手動確認用のサンプルデータ
 - `internal/pattern1/`: アプリケーション側チェックの実装とテスト
 - `internal/pattern2/`: `root_id` と `CHECK` 制約の検証テスト
 - `internal/pattern3/`: `depth` と trigger の検証テスト
